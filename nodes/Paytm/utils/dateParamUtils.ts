@@ -80,6 +80,37 @@ export function toYyyyMmDdThhMmSsPlus0530(isoOrParsable: string): string {
 	return `${m.year}-${m.month}-${m.day}T${m.hour}:${m.minute}:${m.second}+05:30`;
 }
 
+/**
+ * Settlement day in Asia/Kolkata. A date or unzoned time is already a local
+ * selection; an explicitly zoned time (including a Date) represents an instant.
+ */
+export function toYyyyMmDdIst(value: unknown): string {
+	if (typeof value === 'number' && !Number.isFinite(new Date(value).getTime())) return '';
+
+	const split =
+		typeof value === 'object' && value !== null && 'date' in value
+			? (value as { date?: unknown; time?: unknown })
+			: undefined;
+	const raw =
+		split && typeof split.date === 'string'
+			? `${split.date.trim()}${typeof split.time === 'string' && split.time.trim() ? `T${split.time.trim()}` : ''}`
+			: toIsoDateTimeString(value);
+
+	const match = raw.match(
+		/^(\d{4}-\d{2}-\d{2})(?:[T ]((?:[01]\d|2[0-3]):\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/i,
+	);
+	if (!match) return '';
+	const [, day, time, offset] = match;
+	const calendarDate = new Date(`${day}T00:00:00Z`);
+	if (Number.isNaN(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== day)
+		return '';
+	if (!time) return day;
+
+	const timestamp = Date.parse(`${day}T${time}${offset ?? '+05:30'}`);
+	if (Number.isNaN(timestamp)) return '';
+	return offset ? toYyyyMmDdThhMmSsPlus0530(new Date(timestamp).toISOString()).slice(0, 10) : day;
+}
+
 /** `YYYY-MM-DD` (local calendar date where applicable). */
 export function toYyyyMmDd(value: unknown): string {
 	if (value == null || value === '') return '';

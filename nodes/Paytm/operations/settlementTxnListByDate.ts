@@ -6,7 +6,7 @@ import {
 } from 'n8n-workflow';
 import { Operation } from '../enums';
 import type { SettlementTxnListByDateBody } from '../types';
-import { toIsoDateTimeString, toYyyyMmDd } from '../utils/dateParamUtils';
+import { toYyyyMmDdIst } from '../utils/dateParamUtils';
 import PaytmChecksum = require('../client/checksum');
 import {
 	buildSettlementOuterEnvelope,
@@ -84,10 +84,8 @@ export async function executeSettlementTxnListByDate(
 	itemIndex: number,
 ): Promise<unknown> {
 	const additionalRaw = this.getNodeParameter('additionalFields', itemIndex, {}) as IDataObject;
-	let startDate = toYyyyMmDd(
-		toIsoDateTimeString(this.getNodeParameter('startDate', itemIndex, '')),
-	);
-	let endDate = toYyyyMmDd(toIsoDateTimeString(this.getNodeParameter('endDate', itemIndex, '')));
+	const startDate = toYyyyMmDdIst(this.getNodeParameter('startDate', itemIndex, ''));
+	const endDate = toYyyyMmDdIst(this.getNodeParameter('endDate', itemIndex, ''));
 	if (!startDate || !endDate) {
 		throw new NodeOperationError(this.getNode(), MANDATORY_FIELDS_ERROR_MESSAGE, { itemIndex });
 	}
